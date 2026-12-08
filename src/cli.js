@@ -1,4 +1,3 @@
-import { access } from "node:fs/promises";
 import { createServer as createProbeServer } from "node:http";
 
 import { getProviderCatalog } from "./catalog.js";
@@ -142,7 +141,10 @@ export async function setup({ refresh = false } = {}) {
 }
 
 export async function start() {
-  const config = await loadConfig();
+  return startConfigured(await loadConfig());
+}
+
+async function startConfigured(config) {
   logo();
   const server = createGateway({ config });
   await listenGateway(server, config.proxy);
@@ -179,10 +181,6 @@ function printHarnessConfig(harness, config) {
     return;
   }
   process.stdout.write(`ANTHROPIC_BASE_URL="${local}"\nANTHROPIC_API_KEY="$CULVA_LOCAL_PROXY_TOKEN"\n`);
-}
-
-async function exists(path) {
-  try { await access(path); return true; } catch { return false; }
 }
 
 export async function main(args = []) {
@@ -281,8 +279,12 @@ export async function main(args = []) {
     return;
   }
   if (command === "default") {
-    if (!await exists(configPath())) await setup();
-    await start();
+    const config = await loadConfig().catch(async (error) => {
+      if (error.code !== "ENOENT") throw error;
+      await setup();
+      return loadConfig();
+    });
+    await startConfigured(config);
     return;
   }
   throw new Error(`Unknown command: ${command}`);

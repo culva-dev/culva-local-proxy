@@ -140,9 +140,17 @@ export async function saveConfig(config, path = configPath()) {
   return normalized;
 }
 
-export async function loadConfig(path = configPath(), env = process.env) {
-  const parsed = JSON.parse(await readFile(path, "utf8"));
-  const overridden = structuredClone(parsed);
+export async function loadConfig(path, env = process.env) {
+  let text;
+  try {
+    text = await readFile(path ?? configPath(env), "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT" || path !== undefined || env.CULVA_CONFIG_HOME) throw error;
+    const legacy = join(env.XDG_CONFIG_HOME || join(homedir(), ".config"), "spm", "local-proxy.json");
+    text = await readFile(legacy, "utf8");
+  }
+  const overridden = JSON.parse(text);
+  if (overridden.culva === undefined) overridden.culva = overridden.spm || {};
   if (env.CULVA_API_KEY) overridden.culva.apiKey = env.CULVA_API_KEY;
   if (env.CULVA_USER_PARTITION) overridden.culva.userPartition = env.CULVA_USER_PARTITION;
   if (env.CULVA_LOCAL_PROVIDER_API_KEY) overridden.provider.apiKey = env.CULVA_LOCAL_PROVIDER_API_KEY;

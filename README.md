@@ -43,6 +43,17 @@ through jsDelivr, so it remains reachable in environments where `models.dev`
 cannot be fetched directly. Catalog model counts are discovery metadata only;
 model selection is never written to Local Proxy configuration.
 
+### Upgrading to 0.4.0
+
+Install the new package above and use `culva` in place of `spm`. Rename your
+shell and service variables as listed in the [changelog](CHANGELOG.md).
+With the default paths, if `culva/local-proxy.json` is missing, the CLI reads
+`spm/local-proxy.json` under `$XDG_CONFIG_HOME` (normally `~/.config`). It
+uses the old `spm` key only when `culva` is absent. Reading does not copy or
+modify the file. The next `culva setup` writes a new configuration under
+`culva/` and generates a new local token; update downstream clients afterward.
+Setting `CULVA_CONFIG_HOME` explicitly restricts reads and writes to that directory.
+
 ## Commands
 
 ```bash

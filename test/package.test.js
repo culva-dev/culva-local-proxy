@@ -22,7 +22,7 @@ test("bin displays blue Culva ASCII art and documents downstream model ownership
     encoding: "utf8",
   });
   assert.match(output, /\u001b\[38;2;65;145;255m/);
-  assert.match(output, /██████╗/);
+  assert.ok(output.includes("\n  ████  █   █  █      █   █   ███\n"));
   assert.match(output, /never selects or rewrites a model/i);
 });
 

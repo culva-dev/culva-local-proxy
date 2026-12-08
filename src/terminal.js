@@ -8,12 +8,11 @@ const YELLOW = "\u001b[33m";
 const GREEN = "\u001b[32m";
 
 export const CULVA_ART = String.raw`
- ███████╗██████╗ ███╗   ███╗
- ██╔════╝██╔══██╗████╗ ████║
- ███████╗██████╔╝██╔████╔██║
- ╚════██║██╔═══╝ ██║╚██╔╝██║
- ███████║██║     ██║ ╚═╝ ██║
- ╚══════╝╚═╝     ╚═╝     ╚═╝`;
+  ████  █   █  █      █   █   ███
+ █      █   █  █      █   █  █   █
+ █      █   █  █      █   █  █████
+ █      █   █  █       █ █   █   █
+  ████   ███   █████    █    █   █`;
 
 export function logo(output = process.stdout) {
   output.write(`${BLUE}${CULVA_ART}${RESET}\n${DIM}  Local Proxy${RESET}\n\n`);

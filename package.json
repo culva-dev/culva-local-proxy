@@ -1,6 +1,6 @@
 {
   "name": "@culva/local-proxy",
-  "version": "0.1.5",
+  "version": "0.4.0",
   "description": "Loopback-only Culva memory and compression proxy with local provider credentials",
   "type": "module",
   "license": "MIT",
@@ -26,6 +26,7 @@
     "bin/",
     "src/",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {

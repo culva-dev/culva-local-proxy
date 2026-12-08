@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
 import { getProviderCatalog, MODELS_DEV_URL, parseCatalog } from "../src/catalog.js";
-import { loadConfig, maskedConfig, saveConfig, validateConfig } from "../src/config.js";
+import { configPath, loadConfig, maskedConfig, saveConfig, validateConfig } from "../src/config.js";
 import { rankItems, CULVA_ART } from "../src/terminal.js";
 
 function rawConfig() {
@@ -54,6 +54,31 @@ test("configuration owns endpoint and keys but no model", async (t) => {
   assert.equal(loaded.proxy.localToken, "local-env-token-012345");
   const masked = JSON.stringify(maskedConfig(loaded));
   assert.doesNotMatch(masked, /provider-env-key|culva-env-key|local-env-token|header-secret|query-secret/);
+});
+
+test("read legacy config without migrating it; prefer the new path and key", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "culva-upgrade-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const env = { XDG_CONFIG_HOME: root };
+  const { culva, ...rest } = rawConfig();
+  const legacy = join(root, "spm", "local-proxy.json");
+  const original = JSON.stringify({ ...rest, spm: culva });
+  await mkdir(join(root, "spm"));
+  await writeFile(legacy, original);
+  assert.deepEqual((await loadConfig(undefined, env)).culva, validateConfig(rawConfig()).culva);
+  const upgraded = await loadConfig(undefined, { ...env, CULVA_API_KEY: "override" });
+  assert.equal(upgraded.culva.apiKey, "override");
+  const current = configPath(env);
+  assert.equal(current, join(root, "culva", "local-proxy.json"));
+  await assert.rejects(loadConfig(current, env), { code: "ENOENT" });
+  await assert.rejects(loadConfig(undefined, { ...env, CULVA_CONFIG_HOME: join(root, "isolated") }), { code: "ENOENT" });
+  await saveConfig(upgraded, current);
+  assert.equal("spm" in JSON.parse(await readFile(current, "utf8")), false);
+  assert.equal(await readFile(legacy, "utf8"), original);
+  await writeFile(current, JSON.stringify({ ...upgraded, spm: culva }));
+  assert.equal((await loadConfig(undefined, env)).culva.apiKey, "override");
+  await writeFile(current, "invalid JSON");
+  await assert.rejects(loadConfig(undefined, env), SyntaxError);
 });
 
 test("configuration rejects non-loopback, insecure endpoints, and accidental model ownership", () => {
@@ -164,5 +189,5 @@ test("provider search is ranked and the Culva mark is present", () => {
   ];
   assert.equal(rankItems(items, "openai")[0].id, "openai");
   assert.deepEqual(rankItems(items, "open", ["id", "name"]).map((item) => item.id), ["openrouter", "openai"]);
-  assert.match(CULVA_ART, /██████╗/);
+  assert.equal(CULVA_ART.split("\n").at(-1), "  ████   ███   █████    █    █   █");
 });
