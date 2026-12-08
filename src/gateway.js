@@ -100,9 +100,16 @@ async function readRequestBody(request) {
   }
 }
 
+// The x-spm-* spellings are read as a fallback so a client configured before
+// the rename keeps overriding per request instead of silently reverting to the
+// config defaults.
+function header(request, name) {
+  return request.headers[`x-culva-${name}`] ?? request.headers[`x-spm-${name}`];
+}
+
 function requestModes(request, config) {
-  const memoryMode = String(request.headers["x-culva-memory-mode"] || config.proxy.memoryMode).toLowerCase();
-  const compressionMode = String(request.headers["x-culva-compression-mode"] || config.proxy.compressionMode).toLowerCase();
+  const memoryMode = String(header(request, "memory-mode") || config.proxy.memoryMode).toLowerCase();
+  const compressionMode = String(header(request, "compression-mode") || config.proxy.compressionMode).toLowerCase();
   if (!["off", "read", "write", "read-write"].includes(memoryMode)) {
     throw Object.assign(new Error("Unsupported memory mode"), { code: "culva_invalid_memory_mode", statusCode: 422 });
   }
@@ -537,7 +544,7 @@ export function createGateway({
       // request closed: silently falling back to the configured partition
       // would mix one user's memory into another user's space.
       let requestMemory = memory;
-      const partitionHeader = request.headers["x-culva-user-partition"];
+      const partitionHeader = header(request, "user-partition");
       if (typeof partitionHeader === "string" && partitionHeader.trim()) {
         const partition = partitionHeader.trim();
         if (!USER_PARTITION_PATTERN.test(partition)) {

@@ -97,7 +97,8 @@ export function validateConfig(input) {
     version: CONFIG_VERSION,
     culva: {
       apiKey: culvaKey,
-      baseUrl: httpsUrl(culva.baseUrl || "https://api.culva.dev", "culva.baseUrl"),
+      // culva.dev does not resolve yet; keep the live host until it does.
+      baseUrl: httpsUrl(culva.baseUrl || "https://api.spmos.ai", "culva.baseUrl"),
       userPartition,
     },
     provider: {

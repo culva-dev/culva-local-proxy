@@ -420,6 +420,24 @@ test("Codex zstd input is decoded without forwarding Content-Encoding", async (t
   assert.equal(proxy.providerRequest.calls[0].headers["content-encoding"], undefined);
 });
 
+test("the pre-rename x-spm-* headers still override the config", async (t) => {
+  const proxy = await running(t, { config: config({ proxy: { inputBudgetTokens: 1000 } }) });
+  const body = { model: "legacy-header-model", input: "hello", stream: false };
+  const response = await fetch(`${proxy.baseUrl}/v1/responses`, {
+    method: "POST",
+    headers: {
+      ...auth(),
+      "content-type": "application/json",
+      "x-spm-memory-mode": "off",
+      "x-spm-compression-mode": "passthrough",
+    },
+    body: JSON.stringify(body),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(proxy.providerRequest.calls[0].body, body);
+  assert.equal(proxy.memory.ingests.length, 0);
+});
+
 test("Anthropic Messages uses x-api-key locally but keeps model downstream", async (t) => {
   const selected = config({
     provider: {

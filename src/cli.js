@@ -113,7 +113,7 @@ export async function setup({ refresh = false } = {}) {
   const inputBudgetTokens = Number(await promptLine("Compression input budget", { defaultValue: "8192" }));
   const config = await saveConfig({
     version: 1,
-    culva: { apiKey: culvaApiKey, baseUrl: "https://api.culva.dev", userPartition },
+    culva: { apiKey: culvaApiKey, baseUrl: "https://api.spmos.ai", userPartition },
     provider: {
       id: providerId,
       name: providerName,
