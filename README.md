@@ -11,7 +11,7 @@ Codex / Claude Code / SDK
           v
 http://127.0.0.1:8765/v1
           |
-          +-- Culva key ------> api.culva.dev memory
+          +-- Culva key ------> api.spmos.ai memory
           |
           +-- provider key -> configured provider Base URL
 ```
@@ -27,13 +27,16 @@ Anthropic Messages requests.
 This proxy keeps the provider credential local. It is not the memory API: the
 owner-control surfaces (source edits, feedback, lessons, sessions, skills,
 teams, artifacts, delegated keys) live in the hosted memory plane and are
-reached directly over `/v2` or MCP. See the [memory lifecycle](https://docs.culva.dev/memory-lifecycle),
-[teams](https://docs.culva.dev/teams) and [MCP server](https://docs.culva.dev/mcp) guides.
+reached directly over `/v2` or MCP. See the [memory lifecycle](https://docs.spmos.ai/memory-lifecycle),
+[teams](https://docs.spmos.ai/teams) and [MCP server](https://docs.spmos.ai/mcp) guides.
 
 ## Install
 
+> The published npm release is `0.1.5`. This repository is at `0.4.0` after the
+> Culva rename; install the published version until `0.4.0` is released.
+
 ```bash
-npm install --global @culva/local-proxy
+npm install --global @spmos/local-proxy
 culva
 ```
 
