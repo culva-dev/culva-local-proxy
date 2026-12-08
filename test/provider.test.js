@@ -17,7 +17,7 @@ function config() {
       authScheme: "bearer",
       customHeaders: {
         "x-feature": "enabled",
-        "x-spm-leak": "blocked",
+        "x-culva-leak": "blocked",
         authorization: "spoofed",
       },
       queryParams: { key: "$API_KEY", region: "global" },
@@ -66,7 +66,7 @@ test("provider key is injected only after client and custom headers are filtered
   assert.equal(headers["openai-beta"], "responses=v1");
   assert.equal(headers.cookie, undefined);
   assert.equal(headers["x-forwarded-for"], undefined);
-  assert.equal(headers["x-spm-leak"], undefined);
+  assert.equal(headers["x-culva-leak"], undefined);
 });
 
 test("provider target keeps the configured Base URL and substitutes query secrets", () => {

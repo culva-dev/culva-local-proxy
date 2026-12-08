@@ -7,7 +7,7 @@ function clientFor(status, body) {
   const calls = [];
   const client = new HostedMemoryClient({
     baseUrl: "https://memory.test",
-    apiKey: "spm_live_test",
+    apiKey: "culva_live_test",
     fetchImpl: async (url, init) => {
       calls.push({ url, body: JSON.parse(init.body) });
       return {
@@ -56,7 +56,7 @@ test("a rate-limited recall is retried once", async () => {
   let calls = 0;
   const client = new HostedMemoryClient({
     baseUrl: "https://memory.test",
-    apiKey: "spm_live_test",
+    apiKey: "culva_live_test",
     fetchImpl: async () => {
       calls += 1;
       if (calls === 1) {
@@ -78,7 +78,7 @@ test("a second 429 is returned rather than retried forever", async () => {
   let calls = 0;
   const client = new HostedMemoryClient({
     baseUrl: "https://memory.test",
-    apiKey: "spm_live_test",
+    apiKey: "culva_live_test",
     fetchImpl: async () => {
       calls += 1;
       return { status: 429, ok: false, headers: { get: () => "0" }, json: async () => ({}) };

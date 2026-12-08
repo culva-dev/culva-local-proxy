@@ -9,7 +9,7 @@ const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
 // 1-128 chars, leading alphanumeric, then alphanumerics plus . _ : @ -
 export const USER_PARTITION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$/;
 
-export function validateUserPartition(value, name = "spm.userPartition") {
+export function validateUserPartition(value, name = "culva.userPartition") {
   if (value === undefined || value === null) return "";
   if (typeof value !== "string") throw new Error(`${name} must be a string`);
   const trimmed = value.trim();
@@ -23,9 +23,9 @@ export function validateUserPartition(value, name = "spm.userPartition") {
 }
 
 export function configPath(env = process.env) {
-  const root = env.SPM_CONFIG_HOME
-    || env.XDG_CONFIG_HOME && join(env.XDG_CONFIG_HOME, "spm")
-    || join(homedir(), ".config", "spm");
+  const root = env.CULVA_CONFIG_HOME
+    || env.XDG_CONFIG_HOME && join(env.XDG_CONFIG_HOME, "culva")
+    || join(homedir(), ".config", "culva");
   return join(root, "local-proxy.json");
 }
 
@@ -50,7 +50,7 @@ export function validateConfig(input) {
   if (!input || typeof input !== "object") throw new Error("Configuration must be an object");
   const provider = input.provider || {};
   const proxy = input.proxy || {};
-  const spm = input.spm || {};
+  const culva = input.culva || {};
   const host = requireString(proxy.host || "127.0.0.1", "proxy.host");
   if (!LOOPBACK.has(host)) throw new Error("Local Proxy may only bind to loopback");
   const port = Number(proxy.port ?? 8765);
@@ -64,12 +64,12 @@ export function validateConfig(input) {
     throw new Error("provider.authScheme is unsupported");
   }
   const providerKey = requireString(provider.apiKey, "provider.apiKey");
-  const spmKey = requireString(spm.apiKey, "spm.apiKey");
-  const userPartition = validateUserPartition(spm.userPartition);
+  const culvaKey = requireString(culva.apiKey, "culva.apiKey");
+  const userPartition = validateUserPartition(culva.userPartition);
   const localToken = requireString(proxy.localToken, "proxy.localToken");
   if (localToken.length < 16) throw new Error("proxy.localToken must contain at least 16 characters");
-  if (localToken === providerKey || localToken === spmKey) {
-    throw new Error("proxy.localToken must be distinct from provider and SPM keys");
+  if (localToken === providerKey || localToken === culvaKey) {
+    throw new Error("proxy.localToken must be distinct from provider and Culva keys");
   }
   const customHeaders = provider.customHeaders && typeof provider.customHeaders === "object"
     ? Object.fromEntries(Object.entries(provider.customHeaders).map(([key, value]) => [String(key), String(value)]))
@@ -95,9 +95,9 @@ export function validateConfig(input) {
   }
   return {
     version: CONFIG_VERSION,
-    spm: {
-      apiKey: spmKey,
-      baseUrl: httpsUrl(spm.baseUrl || "https://api.spmos.ai", "spm.baseUrl"),
+    culva: {
+      apiKey: culvaKey,
+      baseUrl: httpsUrl(culva.baseUrl || "https://api.culva.dev", "culva.baseUrl"),
       userPartition,
     },
     provider: {
@@ -143,16 +143,16 @@ export async function saveConfig(config, path = configPath()) {
 export async function loadConfig(path = configPath(), env = process.env) {
   const parsed = JSON.parse(await readFile(path, "utf8"));
   const overridden = structuredClone(parsed);
-  if (env.SPM_API_KEY) overridden.spm.apiKey = env.SPM_API_KEY;
-  if (env.SPM_USER_PARTITION) overridden.spm.userPartition = env.SPM_USER_PARTITION;
-  if (env.SPM_LOCAL_PROVIDER_API_KEY) overridden.provider.apiKey = env.SPM_LOCAL_PROVIDER_API_KEY;
-  if (env.SPM_LOCAL_PROXY_TOKEN) overridden.proxy.localToken = env.SPM_LOCAL_PROXY_TOKEN;
+  if (env.CULVA_API_KEY) overridden.culva.apiKey = env.CULVA_API_KEY;
+  if (env.CULVA_USER_PARTITION) overridden.culva.userPartition = env.CULVA_USER_PARTITION;
+  if (env.CULVA_LOCAL_PROVIDER_API_KEY) overridden.provider.apiKey = env.CULVA_LOCAL_PROVIDER_API_KEY;
+  if (env.CULVA_LOCAL_PROXY_TOKEN) overridden.proxy.localToken = env.CULVA_LOCAL_PROXY_TOKEN;
   return validateConfig(overridden);
 }
 
 export function maskedConfig(config) {
   const copy = structuredClone(config);
-  for (const target of [copy.spm, copy.provider, copy.proxy]) {
+  for (const target of [copy.culva, copy.provider, copy.proxy]) {
     const key = target === copy.proxy ? "localToken" : "apiKey";
     const value = target[key] || "";
     target[key] = value ? `${value.slice(0, 4)}…${value.slice(-4)}` : "";

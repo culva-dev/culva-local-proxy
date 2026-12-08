@@ -177,7 +177,7 @@ test("applyElision ignores out-of-range indexes and wrong block types", () => {
 
 function testConfig(overrides = {}) {
   const base = {
-    spm: { apiKey: "spm-memory-key", baseUrl: "https://api.spmos.ai" },
+    culva: { apiKey: "culva-memory-key", baseUrl: "https://api.culva.dev" },
     provider: {
       id: "openai", name: "OpenAI", source: "models.dev",
       baseUrl: "https://api.openai.com/v1", apiStyle: "openai_compatible",
@@ -191,7 +191,7 @@ function testConfig(overrides = {}) {
   };
   return validateConfig({
     ...base, ...overrides,
-    spm: { ...base.spm, ...overrides.spm },
+    culva: { ...base.culva, ...overrides.culva },
     provider: { ...base.provider, ...overrides.provider },
     proxy: { ...base.proxy, ...overrides.proxy },
   });
@@ -254,9 +254,9 @@ test("gateway: ready tool outputs are elided and reported in headers", async (t)
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-elided-items"), "2");
-  assert.equal(response.headers.get("x-spm-continuity-state"), "elided_tool_output");
-  assert.ok(Number(response.headers.get("x-spm-original-input-tokens")) > Number(response.headers.get("x-spm-forwarded-input-tokens")));
+  assert.equal(response.headers.get("x-culva-elided-items"), "2");
+  assert.equal(response.headers.get("x-culva-continuity-state"), "elided_tool_output");
+  assert.ok(Number(response.headers.get("x-culva-original-input-tokens")) > Number(response.headers.get("x-culva-forwarded-input-tokens")));
 });
 
 test("gateway: not-ready outputs are captured fire-and-forget, never elided", async (t) => {
@@ -269,7 +269,7 @@ test("gateway: not-ready outputs are captured fire-and-forget, never elided", as
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-elided-items"), "0");
+  assert.equal(response.headers.get("x-culva-elided-items"), "0");
   assert.equal(memory.statusCalls.length, 1);
   const deadline = Date.now() + 2000;
   while (memory.ingests.length === 0 && Date.now() < deadline) {
@@ -288,7 +288,7 @@ test("gateway: status failure fails open (no elision, request proceeds)", async 
     body: JSON.stringify(agenticChat(6)),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-elided-items"), "0");
+  assert.equal(response.headers.get("x-culva-elided-items"), "0");
 });
 
 test("gateway: elisionEnabled=false disables elision entirely", async (t) => {
@@ -301,7 +301,7 @@ test("gateway: elisionEnabled=false disables elision entirely", async (t) => {
   });
   assert.equal(response.status, 200);
   assert.equal(memory.statusCalls.length, 0);
-  assert.equal(response.headers.get("x-spm-elided-items"), "0");
+  assert.equal(response.headers.get("x-culva-elided-items"), "0");
 });
 
 test("gateway: memory write off means no elision and no capture", async (t) => {
@@ -349,7 +349,7 @@ test("gateway: anthropic tool_result elided with pairing preserved upstream", as
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-elided-items"), "2");
+  assert.equal(response.headers.get("x-culva-elided-items"), "2");
   // Every tool_use still has its paired tool_result block upstream.
   const toolResults = upstreamBody.messages
     .filter((message) => message.role === "user")

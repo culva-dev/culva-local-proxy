@@ -1,23 +1,23 @@
 {
-  "name": "@spmos/local-proxy",
+  "name": "@culva/local-proxy",
   "version": "0.1.5",
-  "description": "Loopback-only SPM memory and compression proxy with local provider credentials",
+  "description": "Loopback-only Culva memory and compression proxy with local provider credentials",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/VeridicalTech/spm-local-proxy.git"
+    "url": "git+https://github.com/culva-dev/culva-local-proxy.git"
   },
-  "homepage": "https://github.com/VeridicalTech/spm-local-proxy#readme",
+  "homepage": "https://github.com/culva-dev/culva-local-proxy#readme",
   "bugs": {
-    "url": "https://github.com/VeridicalTech/spm-local-proxy/issues"
+    "url": "https://github.com/culva-dev/culva-local-proxy/issues"
   },
   "engines": {
     "node": ">=22.15"
   },
   "bin": {
-    "spm": "bin/spm.js",
-    "spm-local-proxy": "bin/spm.js"
+    "culva": "bin/culva.js",
+    "culva-local-proxy": "bin/culva.js"
   },
   "exports": {
     ".": "./src/index.js"
@@ -37,7 +37,7 @@
     "provenance": true
   },
   "keywords": [
-    "spm",
+    "culva",
     "memory",
     "llm",
     "proxy",

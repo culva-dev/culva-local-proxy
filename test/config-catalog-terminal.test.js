@@ -6,11 +6,11 @@ import test from "node:test";
 
 import { getProviderCatalog, MODELS_DEV_URL, parseCatalog } from "../src/catalog.js";
 import { loadConfig, maskedConfig, saveConfig, validateConfig } from "../src/config.js";
-import { rankItems, SPM_ART } from "../src/terminal.js";
+import { rankItems, CULVA_ART } from "../src/terminal.js";
 
 function rawConfig() {
   return {
-    spm: { apiKey: "spm-key-secret", baseUrl: "https://api.spmos.ai" },
+    culva: { apiKey: "culva-key-secret", baseUrl: "https://api.culva.dev" },
     provider: {
       id: "openai",
       name: "OpenAI",
@@ -33,7 +33,7 @@ function rawConfig() {
 }
 
 test("configuration owns endpoint and keys but no model", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "spm-npm-config-"));
+  const root = await mkdtemp(join(tmpdir(), "culva-npm-config-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const path = join(root, "config.json");
   const saved = await saveConfig(rawConfig(), path);
@@ -45,15 +45,15 @@ test("configuration owns endpoint and keys but no model", async (t) => {
   const disk = await readFile(path, "utf8");
   assert.match(disk, /provider-key-secret/);
   const loaded = await loadConfig(path, {
-    SPM_API_KEY: "spm-env-key",
-    SPM_LOCAL_PROVIDER_API_KEY: "provider-env-key",
-    SPM_LOCAL_PROXY_TOKEN: "local-env-token-012345",
+    CULVA_API_KEY: "culva-env-key",
+    CULVA_LOCAL_PROVIDER_API_KEY: "provider-env-key",
+    CULVA_LOCAL_PROXY_TOKEN: "local-env-token-012345",
   });
-  assert.equal(loaded.spm.apiKey, "spm-env-key");
+  assert.equal(loaded.culva.apiKey, "culva-env-key");
   assert.equal(loaded.provider.apiKey, "provider-env-key");
   assert.equal(loaded.proxy.localToken, "local-env-token-012345");
   const masked = JSON.stringify(maskedConfig(loaded));
-  assert.doesNotMatch(masked, /provider-env-key|spm-env-key|local-env-token|header-secret|query-secret/);
+  assert.doesNotMatch(masked, /provider-env-key|culva-env-key|local-env-token|header-secret|query-secret/);
 });
 
 test("configuration rejects non-loopback, insecure endpoints, and accidental model ownership", () => {
@@ -105,7 +105,7 @@ test("models.dev CDN parser rejects malformed data wrappers", () => {
 });
 
 test("models.dev fetch is cached without placing model selection in configuration", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "spm-npm-catalog-"));
+  const root = await mkdtemp(join(tmpdir(), "culva-npm-catalog-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const cachePath = join(root, "catalog.json");
   let calls = 0;
@@ -126,7 +126,7 @@ test("models.dev fetch is cached without placing model selection in configuratio
 });
 
 test("models.dev CDN redirects stay on the configured jsDelivr origin", async (t) => {
-  const root = await mkdtemp(join(tmpdir(), "spm-npm-catalog-redirect-"));
+  const root = await mkdtemp(join(tmpdir(), "culva-npm-catalog-redirect-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const cachePath = join(root, "catalog.json");
   const requests = [];
@@ -156,7 +156,7 @@ test("models.dev CDN redirects stay on the configured jsDelivr origin", async (t
   );
 });
 
-test("provider search is ranked and the SPM mark is present", () => {
+test("provider search is ranked and the Culva mark is present", () => {
   const items = [
     { id: "openrouter", name: "OpenRouter" },
     { id: "openai", name: "OpenAI" },
@@ -164,5 +164,5 @@ test("provider search is ranked and the SPM mark is present", () => {
   ];
   assert.equal(rankItems(items, "openai")[0].id, "openai");
   assert.deepEqual(rankItems(items, "open", ["id", "name"]).map((item) => item.id), ["openrouter", "openai"]);
-  assert.match(SPM_ART, /██████╗/);
+  assert.match(CULVA_ART, /██████╗/);
 });

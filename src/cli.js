@@ -13,10 +13,10 @@ import { createGateway, listenGateway } from "./gateway.js";
 import { HostedMemoryClient } from "./memory.js";
 import { blue, green, logo, promptLine, promptSecret, red, searchMenu, yellow } from "./terminal.js";
 
-const HELP = `Usage: spm [command]
+const HELP = `Usage: culva [command]
 
 Commands:
-  setup                  Configure provider endpoint/key and SPM key
+  setup                  Configure provider endpoint/key and Culva key
   start                  Start the loopback Local Proxy
   catalog [--refresh]    Search models.dev providers (models stay downstream)
   config                 Show the current configuration with masked secrets
@@ -80,10 +80,10 @@ async function selectProvider(refresh = false) {
 
 export async function setup({ refresh = false } = {}) {
   logo();
-  process.stdout.write("Configure only provider transport and SPM memory. Model discovery and selection remain downstream.\n");
+  process.stdout.write("Configure only provider transport and Culva memory. Model discovery and selection remain downstream.\n");
   const selected = await selectProvider(refresh);
   if (!selected.custom && !selected.reviewed) {
-    process.stdout.write("\nThis provider is present in models.dev, but its wire protocol is not pre-approved by SPM. Confirm an OpenAI-compatible or Anthropic Messages endpoint before use.\n");
+    process.stdout.write("\nThis provider is present in models.dev, but its wire protocol is not pre-approved by Culva. Confirm an OpenAI-compatible or Anthropic Messages endpoint before use.\n");
   }
   const providerName = selected.custom
     ? await promptLine("Provider name", { defaultValue: "Custom provider" })
@@ -103,7 +103,7 @@ export async function setup({ refresh = false } = {}) {
     authDefault,
   );
   const providerApiKey = await promptSecret("Provider API key");
-  const spmApiKey = await promptSecret("SPM API key");
+  const culvaApiKey = await promptSecret("Culva API key");
   const userPartition = await promptLine(
     "End-user partition (optional opaque id; requires the memory:partition scope; empty = tenant default space)",
     { defaultValue: "" },
@@ -114,7 +114,7 @@ export async function setup({ refresh = false } = {}) {
   const inputBudgetTokens = Number(await promptLine("Compression input budget", { defaultValue: "8192" }));
   const config = await saveConfig({
     version: 1,
-    spm: { apiKey: spmApiKey, baseUrl: "https://api.spmos.ai", userPartition },
+    culva: { apiKey: culvaApiKey, baseUrl: "https://api.culva.dev", userPartition },
     provider: {
       id: providerId,
       name: providerName,
@@ -137,7 +137,7 @@ export async function setup({ refresh = false } = {}) {
     },
   });
   process.stdout.write(`\n${blue("Configuration saved")} · ${configPath()}\n`);
-  process.stdout.write("The provider key and SPM key are stored in a mode-0600 file. Environment variables can override them.\n");
+  process.stdout.write("The provider key and Culva key are stored in a mode-0600 file. Environment variables can override them.\n");
   return config;
 }
 
@@ -146,12 +146,12 @@ export async function start() {
   logo();
   const server = createGateway({ config });
   await listenGateway(server, config.proxy);
-  process.stdout.write(`${blue("SPM Local Proxy is running")}\n`);
+  process.stdout.write(`${blue("Culva Local Proxy is running")}\n`);
   process.stdout.write(`  URL:      http://${config.proxy.host}:${config.proxy.port}/v1\n`);
   process.stdout.write(`  Provider: ${config.provider.name}\n`);
   process.stdout.write(`  Base URL: ${config.provider.baseUrl}\n`);
   process.stdout.write(`  Memory:   ${config.proxy.memoryMode} · compression ${config.proxy.compressionMode}\n`);
-  process.stdout.write(`  Partition: ${config.spm.userPartition || "(tenant default space)"}\n`);
+  process.stdout.write(`  Partition: ${config.culva.userPartition || "(tenant default space)"}\n`);
   process.stdout.write("  Models:   downstream discovery via GET /v1/models; request model is never rewritten\n");
   process.stdout.write("  Logs:     request and response bodies disabled\n\nPress Ctrl+C to stop.\n");
   const close = () => server.close(() => process.exit(0));
@@ -175,10 +175,10 @@ async function catalogCommand(refresh) {
 function printHarnessConfig(harness, config) {
   const local = `http://${config.proxy.host}:${config.proxy.port}`;
   if (harness === "codex") {
-    process.stdout.write(`[model_providers.spm_local]\nname = "SPM Local Proxy"\nbase_url = "${local}/v1"\nenv_key = "SPM_LOCAL_PROXY_TOKEN"\nwire_api = "responses"\n`);
+    process.stdout.write(`[model_providers.culva_local]\nname = "Culva Local Proxy"\nbase_url = "${local}/v1"\nenv_key = "CULVA_LOCAL_PROXY_TOKEN"\nwire_api = "responses"\n`);
     return;
   }
-  process.stdout.write(`ANTHROPIC_BASE_URL="${local}"\nANTHROPIC_API_KEY="$SPM_LOCAL_PROXY_TOKEN"\n`);
+  process.stdout.write(`ANTHROPIC_BASE_URL="${local}"\nANTHROPIC_API_KEY="$CULVA_LOCAL_PROXY_TOKEN"\n`);
 }
 
 async function exists(path) {
@@ -248,25 +248,25 @@ export async function main(args = []) {
     } catch {
       fail(`port ${config.proxy.host}:${config.proxy.port} is busy`, "stop the process using it, or pick another port in setup");
     }
-    if (config.spm.userPartition) {
-      pass(`end-user partition "${config.spm.userPartition}" format`);
-      warn("partition calls require the memory:partition scope on the SPM key");
+    if (config.culva.userPartition) {
+      pass(`end-user partition "${config.culva.userPartition}" format`);
+      warn("partition calls require the memory:partition scope on the Culva key");
     }
-    // Live check: a config-only validation cannot prove the SPM key is
+    // Live check: a config-only validation cannot prove the Culva key is
     // accepted (scopes, revocation, environment) — this is the gap behind
     // "doctor passes but the live request fails".
     try {
       const client = new HostedMemoryClient({
-        baseUrl: config.spm.baseUrl,
-        apiKey: config.spm.apiKey,
-        userPartition: config.spm.userPartition,
+        baseUrl: config.culva.baseUrl,
+        apiKey: config.culva.apiKey,
+        userPartition: config.culva.userPartition,
       });
       await client.status([]);
-      pass(`SPM API reachable at ${config.spm.baseUrl}; key accepted`);
+      pass(`Culva API reachable at ${config.culva.baseUrl}; key accepted`);
     } catch (error) {
       fail(
-        `SPM live check failed: ${error.message}`,
-        "verify the SPM key is not revoked, belongs to this environment, and carries memory:read (plus memory:partition when a partition is configured)",
+        `Culva live check failed: ${error.message}`,
+        "verify the Culva key is not revoked, belongs to this environment, and carries memory:read (plus memory:partition when a partition is configured)",
       );
     }
     if (failures > 0) throw new Error(`doctor found ${failures} problem(s)`);

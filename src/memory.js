@@ -85,7 +85,7 @@ export class HostedMemoryClient {
         : code === "NO_READY_EVIDENCE" ? "no_ready_evidence" : "not_ready";
       return { text: "", status: "empty", gateReason, evidenceRefs: [] };
     }
-    if (!response.ok) throw new Error(`SPM recall returned HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`Culva recall returned HTTP ${response.status}`);
     const payload = await response.json();
     if (payload?.gate_reason !== "passed" || !Number.isInteger(payload.evidence_count)
       || payload.evidence_count < 1) {
@@ -96,7 +96,7 @@ export class HostedMemoryClient {
         evidenceRefs: [],
       };
     }
-    if (typeof payload.answer !== "string") throw new Error("SPM recall returned an invalid response");
+    if (typeof payload.answer !== "string") throw new Error("Culva recall returned an invalid response");
     const evidenceRefs = Array.isArray(payload.evidence_refs)
       ? payload.evidence_refs.filter((item) => item && typeof item.source_id === "string")
         .map((item) => ({ sourceId: item.source_id, readToken: typeof item.read_token === "string" ? item.read_token : "" }))
@@ -137,7 +137,7 @@ export class HostedMemoryClient {
         origin: "proxy",
         ...this.partitionFields(),
       });
-      if (!response.ok) throw new Error(`SPM ingest returned HTTP ${response.status}`);
+      if (!response.ok) throw new Error(`Culva ingest returned HTTP ${response.status}`);
     }
   }
 
@@ -159,11 +159,11 @@ export class HostedMemoryClient {
         params: {
           protocolVersion: "2025-03-26",
           capabilities: {},
-          clientInfo: { name: "spm-local-proxy", version: "0" },
+          clientInfo: { name: "culva-local-proxy", version: "0" },
         },
       }),
     });
-    if (!init.ok) throw new Error("SPM MCP initialize returned HTTP " + init.status);
+    if (!init.ok) throw new Error("Culva MCP initialize returned HTTP " + init.status);
     const response = await this.fetchImpl(this.baseUrl + "/mcp", {
       method: "POST",
       redirect: "error",
@@ -176,7 +176,7 @@ export class HostedMemoryClient {
         params: { name: toolName, arguments: args },
       }),
     });
-    if (!response.ok) throw new Error("SPM MCP tools/call returned HTTP " + response.status);
+    if (!response.ok) throw new Error("Culva MCP tools/call returned HTTP " + response.status);
     const raw = await response.text();
     for (const line of raw.split(String.fromCharCode(10))) {
       if (line.startsWith("data:")) return JSON.parse(line.slice(5).trim());

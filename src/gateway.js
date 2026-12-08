@@ -39,7 +39,7 @@ function incomingToken(request) {
 function authenticate(request, config) {
   if (!incomingToken(request).some((value) => value && constantEqual(value, config.proxy.localToken))) {
     const error = new Error("Local Proxy authentication failed");
-    error.code = "spm_local_auth_invalid";
+    error.code = "culva_local_auth_invalid";
     error.statusCode = 401;
     throw error;
   }
@@ -74,12 +74,12 @@ function sendJson(response, statusCode, payload, headers = {}) {
 
 async function readRequestBody(request) {
   const declared = Number(request.headers["content-length"] || 0);
-  if (declared > MAX_BODY_BYTES) throw Object.assign(new Error("Request body is too large"), { code: "spm_request_too_large", statusCode: 413 });
+  if (declared > MAX_BODY_BYTES) throw Object.assign(new Error("Request body is too large"), { code: "culva_request_too_large", statusCode: 413 });
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw Object.assign(new Error("Request body is too large"), { code: "spm_request_too_large", statusCode: 413 });
+    if (size > MAX_BODY_BYTES) throw Object.assign(new Error("Request body is too large"), { code: "culva_request_too_large", statusCode: 413 });
     chunks.push(chunk);
   }
   let bytes = Buffer.concat(chunks);
@@ -87,27 +87,27 @@ async function readRequestBody(request) {
     try {
       bytes = zstdDecompressSync(bytes, { maxOutputLength: MAX_BODY_BYTES + 1 });
     } catch (cause) {
-      throw Object.assign(new Error("Request body decompression failed"), { code: "spm_invalid_request", statusCode: 422, cause });
+      throw Object.assign(new Error("Request body decompression failed"), { code: "culva_invalid_request", statusCode: 422, cause });
     }
-    if (bytes.length > MAX_BODY_BYTES) throw Object.assign(new Error("Decompressed request body is too large"), { code: "spm_request_too_large", statusCode: 413 });
+    if (bytes.length > MAX_BODY_BYTES) throw Object.assign(new Error("Decompressed request body is too large"), { code: "culva_request_too_large", statusCode: 413 });
   }
   try {
     const body = JSON.parse(bytes.toString("utf8"));
     if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("not an object");
     return body;
   } catch (cause) {
-    throw Object.assign(new Error("Request body must be a JSON object"), { code: "spm_invalid_request", statusCode: 422, cause });
+    throw Object.assign(new Error("Request body must be a JSON object"), { code: "culva_invalid_request", statusCode: 422, cause });
   }
 }
 
 function requestModes(request, config) {
-  const memoryMode = String(request.headers["x-spm-memory-mode"] || config.proxy.memoryMode).toLowerCase();
-  const compressionMode = String(request.headers["x-spm-compression-mode"] || config.proxy.compressionMode).toLowerCase();
+  const memoryMode = String(request.headers["x-culva-memory-mode"] || config.proxy.memoryMode).toLowerCase();
+  const compressionMode = String(request.headers["x-culva-compression-mode"] || config.proxy.compressionMode).toLowerCase();
   if (!["off", "read", "write", "read-write"].includes(memoryMode)) {
-    throw Object.assign(new Error("Unsupported memory mode"), { code: "spm_invalid_memory_mode", statusCode: 422 });
+    throw Object.assign(new Error("Unsupported memory mode"), { code: "culva_invalid_memory_mode", statusCode: 422 });
   }
   if (!["passthrough", "shadow", "deterministic"].includes(compressionMode)) {
-    throw Object.assign(new Error("Unsupported compression mode"), { code: "spm_invalid_compression_mode", statusCode: 422 });
+    throw Object.assign(new Error("Unsupported compression mode"), { code: "culva_invalid_compression_mode", statusCode: 422 });
   }
   return { memoryMode, compressionMode };
 }
@@ -118,7 +118,7 @@ function forwardHeaders(headers) {
   for (const [key, value] of Object.entries(headers)) {
     const lower = key.toLowerCase();
     if (!denied.has(lower)
-      && !["cf-", "x-forwarded-", "x-spm-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
+      && !["cf-", "x-forwarded-", "x-culva-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
       output[lower] = Array.isArray(value) ? value.join(", ") : String(value);
     }
   }
@@ -158,7 +158,7 @@ function normalizeRecallOutcome(value) {
     return { text: value, status: "legacy", gateReason: "legacy_unstructured", evidenceRefs: [] };
   }
   if (!value || typeof value !== "object" || typeof value.text !== "string") {
-    throw new Error("SPM recall returned an unsupported value");
+    throw new Error("Culva recall returned an unsupported value");
   }
   return {
     text: value.text,
@@ -283,19 +283,19 @@ class SseObserver {
   }
 }
 
-function spmHeaders({ requestId, memoryMode, memoryState, compressionMode, continuityState, original, forwarded, recalled, elidedItems, elidedTokens }) {
+function culvaHeaders({ requestId, memoryMode, memoryState, compressionMode, continuityState, original, forwarded, recalled, elidedItems, elidedTokens }) {
   return {
-    "x-spm-local-proxy": "v1",
-    "x-spm-request-id": requestId,
-    "x-spm-memory-mode": memoryMode,
-    "x-spm-memory-state": memoryState,
-    "x-spm-compression-mode": compressionMode,
-    "x-spm-continuity-state": continuityState,
-    "x-spm-original-input-tokens": String(original),
-    "x-spm-forwarded-input-tokens": String(forwarded),
-    "x-spm-recalled-tokens": String(recalled),
-    "x-spm-elided-items": String(elidedItems || 0),
-    "x-spm-elided-tokens": String(elidedTokens || 0),
+    "x-culva-local-proxy": "v1",
+    "x-culva-request-id": requestId,
+    "x-culva-memory-mode": memoryMode,
+    "x-culva-memory-state": memoryState,
+    "x-culva-compression-mode": compressionMode,
+    "x-culva-continuity-state": continuityState,
+    "x-culva-original-input-tokens": String(original),
+    "x-culva-forwarded-input-tokens": String(forwarded),
+    "x-culva-recalled-tokens": String(recalled),
+    "x-culva-elided-items": String(elidedItems || 0),
+    "x-culva-elided-tokens": String(elidedTokens || 0),
   };
 }
 
@@ -320,7 +320,7 @@ async function relayModelRequest(request, response, config, providerRequest) {
   const upstream = await providerRequest({
     config, method: "GET", route, headers: forwardHeaders(request.headers),
   });
-  writeUpstreamHeaders(response, upstream, { "x-spm-local-proxy": "v1" });
+  writeUpstreamHeaders(response, upstream, { "x-culva-local-proxy": "v1" });
   try {
     for await (const chunk of upstream.body) await writeChunk(response, chunk);
     response.end();
@@ -334,7 +334,7 @@ async function handleModelPost(request, response, config, memory, providerReques
   const body = await readRequestBody(request);
   const { memoryMode, compressionMode } = requestModes(request, config);
   // Tool-output elision (0.1.2): stub old tool results whose identical
-  // content hosted SPM has already persisted and indexed (Gate C); capture
+  // content hosted Culva has already persisted and indexed (Gate C); capture
   // the rest fire-and-forget so later turns can elide them. Elision runs
   // before projection/recall/compression, mirroring the hosted gateway;
   // every downstream path (including compression bypass) forwards the
@@ -454,7 +454,7 @@ async function handleModelPost(request, response, config, memory, providerReques
     body: forwardedBody,
     headers: forwardHeaders(request.headers),
   });
-  const requestId = String(request.headers["x-request-id"] || `spm_local_${randomUUID()}`);
+  const requestId = String(request.headers["x-request-id"] || `culva_local_${randomUUID()}`);
   const metrics = {
     requestId,
     memoryMode,
@@ -471,7 +471,7 @@ async function handleModelPost(request, response, config, memory, providerReques
     const state = recallFailed || !inputCaptureOk ? "degraded"
       : memoryMode.includes("write") ? "pending"
         : metrics.recalled ? "recalled" : memoryMode.includes("read") ? "empty" : "off";
-    writeUpstreamHeaders(response, upstream, spmHeaders({ ...metrics, memoryState: state }));
+    writeUpstreamHeaders(response, upstream, culvaHeaders({ ...metrics, memoryState: state }));
     try {
       for await (const chunk of upstream.body) {
         observer.feed(chunk);
@@ -514,16 +514,16 @@ async function handleModelPost(request, response, config, memory, providerReques
   const state = recallFailed || !inputCaptureOk || !outputCaptureOk ? "degraded"
     : memoryMode.includes("write") ? "captured"
       : metrics.recalled ? "recalled" : memoryMode.includes("read") ? "empty" : "off";
-  writeUpstreamHeaders(response, upstream, spmHeaders({ ...metrics, memoryState: state }));
+  writeUpstreamHeaders(response, upstream, culvaHeaders({ ...metrics, memoryState: state }));
   response.end(bytes);
 }
 
 export function createGateway({
   config,
   memory = new HostedMemoryClient({
-    baseUrl: config.spm.baseUrl,
-    apiKey: config.spm.apiKey,
-    userPartition: config.spm.userPartition || "",
+    baseUrl: config.culva.baseUrl,
+    apiKey: config.culva.apiKey,
+    userPartition: config.culva.userPartition || "",
   }),
   providerRequest = requestProvider,
 } = {}) {
@@ -531,19 +531,19 @@ export function createGateway({
     let protocol = "chat";
     try {
       const host = requestHost(request);
-      if (!LOOPBACK.has(host)) throw Object.assign(new Error("Local Proxy Host is forbidden"), { code: "spm_local_host_forbidden", statusCode: 403 });
-      if (request.headers.origin) throw Object.assign(new Error("Browser-origin requests are forbidden"), { code: "spm_local_browser_forbidden", statusCode: 403 });
+      if (!LOOPBACK.has(host)) throw Object.assign(new Error("Local Proxy Host is forbidden"), { code: "culva_local_host_forbidden", statusCode: 403 });
+      if (request.headers.origin) throw Object.assign(new Error("Browser-origin requests are forbidden"), { code: "culva_local_browser_forbidden", statusCode: 403 });
       // Optional per-request end-user partition. An invalid value fails the
       // request closed: silently falling back to the configured partition
       // would mix one user's memory into another user's space.
       let requestMemory = memory;
-      const partitionHeader = request.headers["x-spm-user-partition"];
+      const partitionHeader = request.headers["x-culva-user-partition"];
       if (typeof partitionHeader === "string" && partitionHeader.trim()) {
         const partition = partitionHeader.trim();
         if (!USER_PARTITION_PATTERN.test(partition)) {
           throw Object.assign(
-            new Error("x-spm-user-partition must match ^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"),
-            { code: "spm_invalid_user_partition", statusCode: 400 },
+            new Error("x-culva-user-partition must match ^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"),
+            { code: "culva_invalid_user_partition", statusCode: 400 },
           );
         }
         requestMemory = memory.withPartition(partition);
@@ -565,13 +565,13 @@ export function createGateway({
       }
       const target = POST_ROUTES.get(local.pathname);
       if (request.method !== "POST" || !target) {
-        sendJson(response, 404, errorPayload("chat", "spm_not_found", "Route not found"));
+        sendJson(response, 404, errorPayload("chat", "culva_not_found", "Route not found"));
         return;
       }
       [protocol] = target;
       const expected = protocol === "messages" ? "anthropic_messages" : "openai_compatible";
       if (config.provider.apiStyle !== expected) {
-        throw Object.assign(new Error("Request protocol is incompatible with the configured provider"), { code: "spm_provider_route_invalid", statusCode: 422 });
+        throw Object.assign(new Error("Request protocol is incompatible with the configured provider"), { code: "culva_provider_route_invalid", statusCode: 422 });
       }
       await handleModelPost(request, response, config, requestMemory, providerRequest, protocol, target[1]);
     } catch (error) {
@@ -579,7 +579,7 @@ export function createGateway({
         response.destroy();
         return;
       }
-      const code = error instanceof ProjectionError ? error.code : error.code || "spm_local_proxy_unavailable";
+      const code = error instanceof ProjectionError ? error.code : error.code || "culva_local_proxy_unavailable";
       const status = error instanceof ProjectionError ? 422 : error.statusCode || 503;
       const message = status >= 500 ? "Local Proxy request failed" : error.message;
       sendJson(response, status, errorPayload(protocol, code, message));

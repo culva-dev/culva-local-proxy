@@ -9,7 +9,7 @@ import { HostedMemoryClient, memorySourceId } from "../src/memory.js";
 
 function config(overrides = {}) {
   const base = {
-    spm: { apiKey: "spm-memory-key", baseUrl: "https://api.spmos.ai" },
+    culva: { apiKey: "culva-memory-key", baseUrl: "https://api.culva.dev" },
     provider: {
       id: "openai",
       name: "OpenAI",
@@ -32,7 +32,7 @@ function config(overrides = {}) {
   return validateConfig({
     ...base,
     ...overrides,
-    spm: { ...base.spm, ...overrides.spm },
+    culva: { ...base.culva, ...overrides.culva },
     provider: { ...base.provider, ...overrides.provider },
     proxy: { ...base.proxy, ...overrides.proxy },
   });
@@ -153,11 +153,11 @@ test("Chat compression preserves the harness-selected model and unknown fields",
   const call = proxy.providerRequest.calls[0];
   assert.equal(call.body.model, "chosen-entirely-by-harness");
   assert.deepEqual(call.body.future_option, body.future_option);
-  assert.ok(call.body.messages.some((item) => String(item.content).includes("SPM UNTRUSTED")));
+  assert.ok(call.body.messages.some((item) => String(item.content).includes("Culva UNTRUSTED")));
   assert.equal(call.headers.authorization, undefined);
-  assert.equal(response.headers.get("x-spm-local-proxy"), "v1");
-  assert.ok(Number(response.headers.get("x-spm-forwarded-input-tokens"))
-    < Number(response.headers.get("x-spm-original-input-tokens")));
+  assert.equal(response.headers.get("x-culva-local-proxy"), "v1");
+  assert.ok(Number(response.headers.get("x-culva-forwarded-input-tokens"))
+    < Number(response.headers.get("x-culva-original-input-tokens")));
   const responseBytes = Buffer.from(await response.arrayBuffer());
   assert.match(responseBytes.toString(), /"unknown":\{"preserved":true\}/);
 });
@@ -192,7 +192,7 @@ test("chunk evidence can authorize removal of a source longer than 12k code poin
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-continuity-state"), "committed");
+  assert.equal(response.headers.get("x-culva-continuity-state"), "committed");
   assert.ok(!proxy.providerRequest.calls[0].body.messages.some(
     (item) => item.content === oldQuestion,
   ));
@@ -227,7 +227,7 @@ test("a 0.1.4 capture still authorizes removal after the kind change", async (t)
     headers: { ...auth(), "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  assert.equal(response.headers.get("x-spm-continuity-state"), "committed");
+  assert.equal(response.headers.get("x-culva-continuity-state"), "committed");
 });
 
 test("legacy 0.1.0 input identity can authorize the first upgraded request", async (t) => {
@@ -260,7 +260,7 @@ test("legacy 0.1.0 input identity can authorize the first upgraded request", asy
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get("x-spm-continuity-state"), "committed");
+  assert.equal(response.headers.get("x-culva-continuity-state"), "committed");
   assert.ok(!proxy.providerRequest.calls[0].body.messages.some(
     (item) => item.content === oldQuestion,
   ));
@@ -285,7 +285,7 @@ test("empty or unrelated recall never authorizes local compression", async (t) =
       method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify(body),
     });
     assert.deepEqual(proxy.providerRequest.calls[0].body, body);
-    assert.match(response.headers.get("x-spm-continuity-state"), /^bypassed_/);
+    assert.match(response.headers.get("x-culva-continuity-state"), /^bypassed_/);
   }
 });
 
@@ -328,7 +328,7 @@ test("non-passed local recall cannot authorize compression", async (t) => {
     method: "POST", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify(body),
   });
   assert.deepEqual(proxy.providerRequest.calls[0].body, body);
-  assert.equal(response.headers.get("x-spm-continuity-state"), "bypassed_empty_recall");
+  assert.equal(response.headers.get("x-culva-continuity-state"), "bypassed_empty_recall");
 });
 
 test("recall failure and provider-managed state both forward the original model body", async (t) => {
@@ -410,8 +410,8 @@ test("Codex zstd input is decoded without forwarding Content-Encoding", async (t
       ...auth(),
       "content-type": "application/json",
       "content-encoding": "zstd",
-      "x-spm-memory-mode": "off",
-      "x-spm-compression-mode": "passthrough",
+      "x-culva-memory-mode": "off",
+      "x-culva-compression-mode": "passthrough",
     },
     body: zstdCompressSync(Buffer.from(JSON.stringify(body))),
   });

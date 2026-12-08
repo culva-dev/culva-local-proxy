@@ -19,7 +19,7 @@ test("compression preserves the downstream model and injects untrusted memory", 
   });
   assert.equal(result.body.model, "harness-selected-model");
   assert.deepEqual(result.body.future_field, body.future_field);
-  assert.ok(result.body.messages.some((item) => String(item.content).includes("SPM UNTRUSTED")));
+  assert.ok(result.body.messages.some((item) => String(item.content).includes("Culva UNTRUSTED")));
   assert.ok(result.forwardedInputTokens < result.originalInputTokens);
 });
 

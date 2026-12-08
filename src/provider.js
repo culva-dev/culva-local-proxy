@@ -60,14 +60,14 @@ export function providerRequestHeaders(headers, config) {
   for (const [key, value] of Object.entries(headers || {})) {
     const lower = key.toLowerCase();
     if (!REQUEST_DENY.has(lower)
-      && !["cf-", "x-forwarded-", "x-spm-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
+      && !["cf-", "x-forwarded-", "x-culva-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
       output[lower] = String(value);
     }
   }
   for (const [key, value] of Object.entries(config.provider.customHeaders || {})) {
     const lower = key.toLowerCase();
     if (!REQUEST_DENY.has(lower)
-      && !["cf-", "x-forwarded-", "x-spm-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
+      && !["cf-", "x-forwarded-", "x-culva-", "x-vercel-"].some((prefix) => lower.startsWith(prefix))) {
       output[lower] = value === "$API_KEY" ? config.provider.apiKey : value;
     }
   }

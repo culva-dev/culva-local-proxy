@@ -6,14 +6,14 @@ import { memorySourceId } from "./memory.js";
 // compressor cannot touch them (protected units veto the request), so
 // elision works at item level: tool RESULTS older than K assistant rounds
 // are replaced with a bounded stub, but only when the identical content is
-// already persisted in hosted SPM and extraction-ready (Gate C). The model
+// already persisted in hosted Culva and extraction-ready (Gate C). The model
 // can always retrieve the original through memory recall by source id.
 
 export const MIN_OUTPUT_CHARS = 200;
 export const MAX_OUTPUT_CHARS = 12_000;
 
 export function elisionStub(sourceId, tokens) {
-  return "[SPM: tool output elided — " + tokens + " tokens retrievable via memory recall "
+  return "[Culva: tool output elided — " + tokens + " tokens retrievable via memory recall "
     + "(source " + sourceId + "). Ask for this source or re-run the tool if the full "
     + "content is needed.]";
 }

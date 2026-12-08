@@ -21,19 +21,19 @@ test("user partition validation mirrors the hosted contract", () => {
   assert.throws(() => validateUserPartition(42), /must be a string/);
 });
 
-test("validateConfig carries and validates spm.userPartition", () => {
+test("validateConfig carries and validates culva.userPartition", () => {
   const base = {
-    spm: { apiKey: "k", baseUrl: "https://api.spmos.ai", userPartition: "user-123" },
+    culva: { apiKey: "k", baseUrl: "https://api.culva.dev", userPartition: "user-123" },
     provider: {
       id: "openai", name: "OpenAI", source: "byo", baseUrl: "https://api.openai.com/v1",
       apiStyle: "openai_compatible", authScheme: "bearer", apiKey: "p",
     },
     proxy: { localToken: "local-token-0123456789" },
   };
-  assert.equal(validateConfig(base).spm.userPartition, "user-123");
-  assert.equal(validateConfig({ ...base, spm: { ...base.spm, userPartition: undefined } }).spm.userPartition, "");
+  assert.equal(validateConfig(base).culva.userPartition, "user-123");
+  assert.equal(validateConfig({ ...base, culva: { ...base.culva, userPartition: undefined } }).culva.userPartition, "");
   assert.throws(
-    () => validateConfig({ ...base, spm: { ...base.spm, userPartition: "bad partition" } }),
+    () => validateConfig({ ...base, culva: { ...base.culva, userPartition: "bad partition" } }),
     /must match/,
   );
 });
@@ -66,7 +66,7 @@ function recordingFetch(calls) {
 test("memory client sends user_partition on recall, ingest, and status when configured", async () => {
   const calls = [];
   const client = new HostedMemoryClient({
-    baseUrl: "https://api.spmos.ai",
+    baseUrl: "https://api.culva.dev",
     apiKey: "key",
     userPartition: "user-123",
     fetchImpl: recordingFetch(calls),
@@ -84,7 +84,7 @@ test("memory client sends user_partition on recall, ingest, and status when conf
 test("memory client omits user_partition by default; withPartition isolates", async () => {
   const calls = [];
   const client = new HostedMemoryClient({
-    baseUrl: "https://api.spmos.ai",
+    baseUrl: "https://api.culva.dev",
     apiKey: "key",
     fetchImpl: recordingFetch(calls),
   });
@@ -125,7 +125,7 @@ class PartitionAwareMemory {
 
 function gatewayConfig() {
   return validateConfig({
-    spm: { apiKey: "spm-memory-key", baseUrl: "https://api.spmos.ai" },
+    culva: { apiKey: "culva-memory-key", baseUrl: "https://api.culva.dev" },
     provider: {
       id: "openai", name: "OpenAI", source: "models.dev", baseUrl: "https://api.openai.com/v1",
       apiStyle: "openai_compatible", authScheme: "bearer", apiKey: "provider-secret",
@@ -164,24 +164,24 @@ async function startProxy(memory) {
   };
 }
 
-test("x-spm-user-partition scopes that request's memory calls", async (t) => {
+test("x-culva-user-partition scopes that request's memory calls", async (t) => {
   const memory = new PartitionAwareMemory();
   const proxy = await startProxy(memory);
   t.after(proxy.close);
-  const response = await postChat(proxy, { "x-spm-user-partition": "user-789" });
+  const response = await postChat(proxy, { "x-culva-user-partition": "user-789" });
   assert.equal(response.status, 200);
   assert.equal(memory.recallCalls.length, 1);
   assert.equal(memory.recallCalls[0].partition, "user-789");
 });
 
-test("invalid x-spm-user-partition fails closed with 400", async (t) => {
+test("invalid x-culva-user-partition fails closed with 400", async (t) => {
   const memory = new PartitionAwareMemory();
   const proxy = await startProxy(memory);
   t.after(proxy.close);
-  const response = await postChat(proxy, { "x-spm-user-partition": "bad partition!" });
+  const response = await postChat(proxy, { "x-culva-user-partition": "bad partition!" });
   assert.equal(response.status, 400);
   const body = await response.json();
-  assert.equal(body.error.code, "spm_invalid_user_partition");
+  assert.equal(body.error.code, "culva_invalid_user_partition");
   assert.equal(memory.recallCalls.length, 0);
 });
 
